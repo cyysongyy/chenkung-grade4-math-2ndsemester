@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辰光國小四年級下學期數學線上互動測驗</title>
+    <style>
+        :root {
+            --primary: #FF9F43;
+            --secondary: #9B59B6;
+            --success: #1DD1A1;
+            --error: #FF6B6B;
+            --bg: #F4F7F6;
+            --card-bg: #FFFFFF;
+        }
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 650px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 20px;
+            min-height: 90vh;
+        }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .home-title {
+            text-align: center;
+            color: #2C3E50;
+            font-size: 24px;
+            margin: 20px 0;
+            border-bottom: 4px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        .unit-grid { display: grid; gap: 12px; }
+        .unit-btn {
+            background: white; border: 2px solid #EEE; padding: 18px; border-radius: 12px;
+            cursor: pointer; display: flex; align-items: center; font-size: 18px; font-weight: bold;
+            transition: 0.2s; color: #34495E;
+        }
+        .unit-btn:hover { border-color: var(--primary); background: #FFF9F3; }
+
+        .quiz-header {
+            position: sticky; top: 0; background: white; padding: 10px 0;
+            border-bottom: 2px solid #F0F0F0; margin-bottom: 20px; z-index: 100;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .question-item { margin-bottom: 45px; padding-bottom: 25px; border-bottom: 1px dashed #DDD; }
+        .q-title { font-size: 19px; font-weight: bold; margin-bottom: 15px; line-height: 1.5; }
+        .q-num {
+            background: var(--secondary); color: white; border-radius: 50%;
+            width: 28px; height: 28px; display: inline-flex; align-items: center;
+            justify-content: center; margin-right: 10px; font-size: 14px;
+        }
+        
+        .shape-box { margin: 15px 0; background: #F9F9F9; padding: 15px; border-radius: 10px; text-align: center; }
+
+        .opt-list { display: grid; gap: 10px; }
+        .opt-btn {
+            background: white; border: 2px solid #F0F0F0; padding: 12px 15px;
+            border-radius: 10px; cursor: pointer; font-size: 17px; text-align: left; width: 100%;
+        }
+        .opt-btn.correct-select { background: #E8FAF0; border-color: var(--success); color: var(--success); font-weight: bold; }
+        .opt-btn.wrong-select { background: #FFF0F0; border-color: var(--error); color: var(--error); }
+        .opt-btn.disabled { pointer-events: none; }
+
+        .fill-box { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+        .fill-input { width: 140px; padding: 10px; font-size: 18px; border: 2px solid #DDD; border-radius: 8px; text-align: center; }
+        .fill-submit { padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        .ans-box { margin-top: 15px; padding: 12px; border-radius: 10px; display: none; font-size: 15px; line-height: 1.6; }
+        .ans-box.show { display: block; animation: fadeIn 0.4s; }
+        .ans-box.correct-bg { background: #E8FAF0; color: #1E8449; border: 1px solid #A9DFBF; }
+        .ans-box.wrong-bg { background: #FFF0F0; color: #C0392B; border: 1px solid #FADBD8; }
+
+        .footer { text-align: center; margin-top: 30px; padding-bottom: 50px; }
+        .home-btn { padding: 15px 35px; background: #95A5A6; color: white; border-radius: 50px; cursor: pointer; border: none; font-size: 18px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="home-page" class="page active">
+        <h1 class="home-title">🏫 辰光國小 四年級下學期<br>數學線上互動測驗</h1>
+        <div class="unit-grid" id="unit-menu"></div>
+    </div>
+
+    <div id="quiz-page" class="page">
+        <div class="quiz-header">
+            <b id="current-unit-title">單元</b>
+            <span id="score-display" style="color:var(--success); font-weight:bold;">得分：0</span>
+        </div>
+        <div id="questions-container"></div>
+        <div class="footer">
+            <button class="home-btn" onclick="goHome()">🏠 返回首頁</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 圖形產生器
+const drawAngle = (deg) => `
+<div class="shape-box">
+    <svg width="160" height="100" viewBox="0 0 160 100">
+        <line x1="30" y1="80" x2="140" y2="80" stroke="#333" stroke-width="2"/>
+        <line x1="30" y1="80" x2="${30 + 80*Math.cos(deg*Math.PI/180)}" y2="${80 - 80*Math.sin(deg*Math.PI/180)}" stroke="#E67E22" stroke-width="3"/>
+        <path d="M 60 80 A 30 30 0 0 0 ${30 + 30*Math.cos(deg*Math.PI/180)} ${80 - 30*Math.sin(deg*Math.PI/180)}" fill="none" stroke="#E67E22" stroke-width="2"/>
+        <text x="${30 + 40*Math.cos((deg/2)*Math.PI/180)}" y="${80 - 40*Math.sin((deg/2)*Math.PI/180)}" font-size="12" fill="#E67E22">${deg}°</text>
+    </svg>
+</div>`;
+
+const drawTri = (pts, name) => `
+<div class="shape-box">
+    <svg width="140" height="100" viewBox="0 0 140 100">
+        <polygon points="${pts}" fill="none" stroke="#9B59B6" stroke-width="2.5"/>
+        <text x="70" y="95" text-anchor="middle" font-size="12">${name}</text>
+    </svg>
+</div>`;
+
+const drawRectShape = (w, h, label) => `
+<div class="shape-box">
+    <svg width="180" height="120" viewBox="0 0 180 120">
+        <rect x="40" y="20" width="${w}" height="${h}" fill="#EBF5FB" stroke="#3498DB" stroke-width="2"/>
+        <text x="${40 + w/2}" y="${20 + h + 15}" text-anchor="middle" font-size="12">${label}</text>
+    </svg>
+</div>`;
+
+const drawLineChart = () => `
+<div class="shape-box">
+    <svg width="240" height="120" viewBox="0 0 240 120">
+        <line x1="30" y1="10" x2="30" y2="90" stroke="#333" stroke-width="1"/>
+        <line x1="30" y1="90" x2="220" y2="90" stroke="#333" stroke-width="1"/>
+        <polyline points="30,80 70,50 110,60 150,20 190,40" fill="none" stroke="#FF9F43" stroke-width="2"/>
+        <circle cx="30" cy="80" r="3" fill="#FF9F43"/><circle cx="70" cy="50" r="3" fill="#FF9F43"/>
+        <circle cx="110" cy="60" r="3" fill="#FF9F43"/><circle cx="150" cy="20" r="3" fill="#FF9F43"/><circle cx="190" cy="40" r="3" fill="#FF9F43"/>
+        <text x="125" y="110" text-anchor="middle" font-size="10">週一到週五的氣溫趨勢</text>
+    </svg>
+</div>`;
+
+const quizData = {
+    "u1": { title: "1. 大數的加減", icon: "💰", questions: [
+        { type: "select", q: "「一億」是幾個「一萬」？", opts: ["100個", "1000個", "10000個"], ans: "10000個", exp: "一萬個一萬就是一億。" },
+        { type: "select", q: "3兆 5000億 加上 2兆 7000億 是多少？", opts: ["6兆 2000億", "5兆 2000億", "6兆"], ans: "6兆 2000億", exp: "5000+7000=1兆2000億，3+2+1=6兆。" },
+        { type: "select", q: "一兆是幾個「一千億」？", opts: ["10個", "100個", "1000個"], ans: "10個", exp: "10個1000億等於10000億，即1兆。" },
+        { type: "select", q: "比「一兆」少「一億」的數是？", opts: ["9999億", "9000億", "9900億"], ans: "9999億", exp: "10000億減1億等於9999億。" },
+        { type: "select", q: "數字 123,456,789,000,000 中最大的位值是？", opts: ["百兆", "十兆", "兆"], ans: "百兆", exp: "四位一循環：個、萬、億、兆。第15位是百兆。" },
+        { type: "select", q: "8兆 500億 減去 2000億 等於多少？", opts: ["7兆 8500億", "8兆 300億", "7兆 9500億"], ans: "7兆 8500億", exp: "向兆借1得10000億，10500-2000=8500。" },
+        { type: "select", q: "十個「十兆」是多少？", opts: ["一百兆", "一千兆", "一兆"], ans: "一百兆", exp: "10個10等於100。" },
+        { type: "fill", q: "一兆寫成數字有 ( ) 個零。", ans: "12", exp: "萬(4), 億(8), 兆(12)。" },
+        { type: "fill", q: "「五兆零八十億」寫成數字是 ( )。", ans: "5008000000000", exp: "注意中間位值補0。" },
+        { type: "fill", q: "1000個一億是 ( ) 億。", ans: "1000", exp: "即一千億。" }
+    ]},
+    "u2": { title: "2. 乘法與除法", icon: "✖️", questions: [
+        { type: "select", q: "計算 125 x 48 = ?", opts: ["6000", "5000", "5500"], ans: "6000", exp: "125x8=1000, 125x40=5000，共6000。" },
+        { type: "select", q: "計算 1440 ÷ 12 = ?", opts: ["12", "120", "144"], ans: "120", exp: "144除以12是12，補一個0。" },
+        { type: "select", q: "350 x 200 = ?", opts: ["7000", "70000", "700000"], ans: "70000", exp: "35x2=70，補三個0。" },
+        { type: "select", q: "一箱蘋果 24個，賣出 150箱，共幾個？", opts: ["360個", "3600個", "2400個"], ans: "3600個", exp: "24 x 150 = 3600。" },
+        { type: "select", q: "計算 9600 ÷ 300 = ?", opts: ["32", "320", "3.2"], ans: "32", exp: "同時刪掉兩個0，96除以3等於32。" },
+        { type: "select", q: "508 x 24 的結果接近多少？", opts: ["10000", "12000", "15000"], ans: "12000", exp: "500x24=12000。" },
+        { type: "select", q: "被除數 4500，除數 50，商是多少？", opts: ["9", "90", "900"], ans: "90", exp: "450除以5等於90。" },
+        { type: "fill", q: "250 x 40 = ( )。", ans: "10000", exp: "25x4=100，再補兩個0。" },
+        { type: "fill", q: "7200 ÷ 90 = ( )。", ans: "80", exp: "720除以9等於80。" },
+        { type: "fill", q: "一打鉛筆12枝，100打共有 ( ) 枝。", ans: "1200", exp: "12 x 100 = 1200。" }
+    ]},
+    "u3": { title: "3. 分數", icon: "🍕", questions: [
+        { type: "select", q: "1/2 等於下列哪一個分數？", opts: ["2/4", "1/4", "3/4"], ans: "2/4", exp: "等值分數概念，分子分母同乘2。" },
+        { type: "select", q: "比較大小：3/4 ( ) 5/8", opts: [">", "<", "="], ans: ">", exp: "3/4 = 6/8，6/8 > 5/8。" },
+        { type: "select", q: "4/10 可以簡化為？", opts: ["1/5", "2/5", "1/2"], ans: "2/5", exp: "同除以2。" },
+        { type: "select", q: "1 又 1/3 等於多少？", opts: ["2/3", "3/3", "4/3"], ans: "4/3", exp: "1 = 3/3，3/3 + 1/3 = 4/3。" },
+        { type: "select", q: "下列哪一個分數最大？", opts: ["1/2", "1/3", "1/4"], ans: "1/2", exp: "分母越小，代表平分的份數越少，每一份就越大。" },
+        { type: "select", q: "5/6 和 10/12 是等值分數嗎？", opts: ["是", "不是"], ans: "是", exp: "5/6 的分子分母同乘2就是 10/12。" },
+        { type: "select", q: "把 2 化成母數為 5 的假分數是？", opts: ["2/5", "10/5", "5/5"], ans: "10/5", exp: "2 = 10 ÷ 5。" },
+        { type: "fill", q: "1/5 = ( )/20。", ans: "4", exp: "分母擴大4倍，分子也擴大4倍。" },
+        { type: "fill", q: "3/8 + 2/8 = ( )。", ans: "5/8", exp: "分母相同分子相加。" },
+        { type: "fill", q: "1 - 4/7 = ( )。", ans: "3/7", exp: "7/7 - 4/7 = 3/7。" }
+    ]},
+    "u4": { title: "4. 小數", icon: "🔢", questions: [
+        { type: "select", q: "0.125 讀作什麼？", opts: ["零點一百二十五", "零點一二五", "零點一二五零"], ans: "零點一二五", exp: "小數點後要一個個讀。" },
+        { type: "select", q: "計算 1.25 + 0.38 = ?", opts: ["1.53", "1.63", "1.73"], ans: "1.63", exp: "小數點對齊後相加。" },
+        { type: "select", q: "1 裡面有幾個 0.001？", opts: ["10個", "100個", "1000個"], ans: "1000個", exp: "三位小數的位值關係。" },
+        { type: "select", q: "0.8 和 0.08 誰比較大？", opts: ["0.8", "0.08", "一樣大"], ans: "0.8", exp: "0.8 是 80個0.01。" },
+        { type: "select", q: "5.6 - 1.24 = ?", opts: ["4.36", "4.46", "4.26"], ans: "4.36", exp: "5.60 - 1.24 = 4.36。" },
+        { type: "select", q: "3 個 1、5 個 0.1 和 8 個 0.01 合起來是？", opts: ["3.58", "3.058", "35.8"], ans: "3.58", exp: "依位值組合。" },
+        { type: "select", q: "10 個 0.1 是多少？", opts: ["0.10", "1", "10"], ans: "1", exp: "滿十進一位到整數。" },
+        { type: "fill", q: "「一點零九」記作 ( )。", ans: "1.09", exp: "注意零的位置。" },
+        { type: "fill", q: "0.45 + 0.55 = ( )。", ans: "1", exp: "剛好滿100個0.01。" },
+        { type: "fill", q: "8.2 裡面有 ( ) 個 0.1。", ans: "82", exp: "80+2=82。" }
+    ]},
+    "u5": { title: "5. 角度", icon: "📐", questions: [
+        { type: "select", q: `圖中顯示的角度是多少度？${drawAngle(45)}`, opts: ["30°", "45°", "90°"], ans: "45°", exp: "這是一個銳角。" },
+        { type: "select", q: `這是一個什麼角？${drawAngle(120)}`, opts: ["銳角", "鈍角", "直角"], ans: "鈍角", exp: "大於90度小於180度是鈍角。" },
+        { type: "select", q: "平角是幾個直角？", opts: ["1個", "2個", "4個"], ans: "2個", exp: "180 ÷ 90 = 2。" },
+        { type: "select", q: "周角是多少度？", opts: ["180°", "270°", "360°"], ans: "360°", exp: "轉一圈是360度。" },
+        { type: "select", q: "鐘面上 3點整，時針與分針的夾角是？", opts: ["60°", "90°", "120°"], ans: "90°", exp: "剛好是1/4個圓。" },
+        { type: "select", q: "量角器的中心點要對準角的哪裡？", opts: ["頂點", "邊", "任意處"], ans: "頂點", exp: "測量基本規則。" },
+        { type: "select", q: "135度比直角多幾度？", opts: ["35°", "45°", "55°"], ans: "45°", exp: "135 - 90 = 45。" },
+        { type: "fill", q: "直角是 ( ) 度。", ans: "90", exp: "基礎定義。" },
+        { type: "fill", q: "兩個 45度角合起來是 ( ) 度。", ans: "90", exp: "相加即可。" },
+        { type: "fill", q: "一條直線的角度叫做 ( ) 角。", ans: "平", exp: "即180度。" }
+    ]},
+    "u6": { title: "6. 四則運算", icon: "🧮", questions: [
+        { type: "select", q: "計算 100 + 20 x 3 = ?", opts: ["360", "160", "120"], ans: "160", exp: "先乘除後加減。" },
+        { type: "select", q: "計算 (50 + 50) x 2 = ?", opts: ["150", "200", "100"], ans: "200", exp: "括號內先算。" },
+        { type: "select", q: "計算 80 - 40 ÷ 4 = ?", opts: ["10", "70", "15"], ans: "70", exp: "先算 40÷4=10。" },
+        { type: "select", q: "25 x 4 ÷ 2 = ?", opts: ["50", "100", "25"], ans: "50", exp: "由左往右算。" },
+        { type: "select", q: "10 + 10 x 10 = ?", opts: ["200", "110", "100"], ans: "110", exp: "10+100=110。" },
+        { type: "select", q: "媽媽買3斤蘋果共150元，買5斤要多少錢？正確算式？", opts: ["150÷3x5", "150x5÷3", "以上皆是"], ans: "以上皆是", exp: "先求單價再乘數量。" },
+        { type: "select", q: "48 ÷ (6 x 2) = ?", opts: ["16", "4", "48"], ans: "4", exp: "先算括號 6x2=12，48÷12=4。" },
+        { type: "fill", q: "四則運算規則：有括號要 ( ) 算。", ans: "先", exp: "括號優先權最高。" },
+        { type: "fill", q: "12 + 8 x 5 = ( )。", ans: "52", exp: "12 + 40 = 52。" },
+        { type: "fill", q: "(100 - 20) ÷ 4 = ( )。", ans: "20", exp: "80 ÷ 4 = 20。" }
+    ]},
+    "u7": { title: "7. 三角形", icon: "🔺", questions: [
+        { type: "select", q: `這是什麼三角形？${drawTri("40,80 100,80 70,20", "三邊等長")}`, opts: ["等邊三角形", "直角三角形", "鈍角三角形"], ans: "等邊三角形", exp: "三邊一樣長。" },
+        { type: "select", q: `圖中三角形有一個直角，它是？${drawTri("30,80 110,80 30,30", "")}`, opts: ["銳角三角形", "直角三角形", "等腰三角形"], ans: "直角三角形", exp: "有直角就是直角三角形。" },
+        { type: "select", q: "三角形內角和是多少度？", opts: ["90°", "180°", "360°"], ans: "180°", exp: "這是固定性質。" },
+        { type: "select", q: "等腰三角形有幾條邊一樣長？", opts: ["2條", "3條", "沒有"], ans: "2條", exp: "兩腰相等。" },
+        { type: "select", q: "等邊三角形每個角是幾度？", opts: ["45°", "60°", "90°"], ans: "60°", exp: "180 ÷ 3 = 60。" },
+        { type: "select", q: "一個三角形最多有幾個鈍角？", opts: ["1個", "2個", "3個"], ans: "1個", exp: "因為內角和只有180度。" },
+        { type: "select", q: "兩角分別是40度和60度，第三角是？", opts: ["80°", "100°", "180°"], ans: "80°", exp: "180 - 40 - 60 = 80。" },
+        { type: "fill", q: "有兩邊一樣長的三角形叫 ( ) 三角形。", ans: "等腰", exp: "基礎定義。" },
+        { type: "fill", q: "正三角形的三個角都一樣大，是 ( ) 度。", ans: "60", exp: "180/3=60。" },
+        { type: "fill", q: "三角形有 ( ) 個頂點。", ans: "3", exp: "三邊三角三頂點。" }
+    ]},
+    "u8": { title: "8. 面積與周長", icon: "📦", questions: [
+        { type: "select", q: `計算這個長方形面積：${drawRectShape(100, 50, "長10cm, 寬5cm")}`, opts: ["30cm²", "50cm²", "15cm²"], ans: "50cm²", exp: "10 x 5 = 50。" },
+        { type: "select", q: "邊長 5公分的正方形，周長是多少？", opts: ["20cm", "25cm", "10cm"], ans: "20cm", exp: "5 x 4 = 20。" },
+        { type: "select", q: "面積 49平方公分的正方形，邊長是多少？", opts: ["7cm", "14cm", "49cm"], ans: "7cm", exp: "7 x 7 = 49。" },
+        { type: "select", q: "長 8, 寬 4 的長方形，周長是多少？", opts: ["12", "24", "32"], ans: "24", exp: "(8+4) x 2 = 24。" },
+        { type: "select", q: "1 平方公尺等於幾平方公分？", opts: ["100", "1000", "10000"], ans: "10000", exp: "100 x 100 = 10000。" },
+        { type: "select", q: "周長 36公分的正方形，面積是多少？", opts: ["36cm²", "81cm²", "144cm²"], ans: "81cm²", exp: "邊長=36/4=9，面積=9x9=81。" },
+        { type: "select", q: "長方形面積公式？", opts: ["長+寬", "長x寬", "(長+寬)x2"], ans: "長x寬", exp: "基礎公式。" },
+        { type: "fill", q: "正方形面積 = 邊長 x ( )。", ans: "邊長", exp: "邊長自乘。" },
+        { type: "fill", q: "邊長 10公尺的正方形面積是 ( ) 平方公尺。", ans: "100", exp: "10 x 10 = 100。" },
+        { type: "fill", q: "長 6, 寬 3 的長方形面積是 ( )。", ans: "18", exp: "6 x 3 = 18。" }
+    ]},
+    "u9": { title: "9. 統計圖表", icon: "📊", questions: [
+        { type: "select", q: `觀察折線圖，哪一段上升最快？${drawLineChart()}`, opts: ["第一段", "第三段", "第四段"], ans: "第一段", exp: "折線最陡代表變化最大。" },
+        { type: "select", q: "折線圖的主要功能是看資料的？", opts: ["總數", "趨勢變化", "平均值"], ans: "趨勢變化", exp: "折線起伏代表趨勢。" },
+        { type: "select", q: "統計圖表的橫軸通常代表什麼？", opts: ["類別或時間", "數值大小", "標題"], ans: "類別或時間", exp: "常見的座標軸定義。" },
+        { type: "select", q: "折線圖中點與點之間的連線代表？", opts: ["沒有意義", "變化趨勢", "平均數"], ans: "變化趨勢", exp: "輔助觀察增減。" },
+        { type: "select", q: "若週二氣溫20度，週三25度，週四22度，哪天最高？", opts: ["週二", "週三", "週四"], ans: "週三", exp: "直接比較數值。" },
+        { type: "select", q: "製作折線圖第一步是？", opts: ["畫連線", "標點", "設定刻度"], ans: "設定刻度", exp: "先定座標架構。" },
+        { type: "select", q: "統計圖中的「省略符號」通常用來？", opts: ["代表數字太大", "節省空間跳過無資料區", "裝飾"], ans: "節省空間跳過無資料區", exp: "讓圖表重點更集中。" },
+        { type: "fill", q: "統計圖表要有 ( )，別人才知道在畫什麼。", ans: "標題", exp: "圖表的基本要素。" },
+        { type: "fill", q: "折線往上爬代表數值 ( )。", ans: "增加", exp: "趨勢向上。" },
+        { type: "fill", q: "縱軸通常代表資料的 ( )。", ans: "數量", exp: "或是單位數值。" }
+    ]}
+};
+
+let curUnit = "", score = 0;
+
+function initMenu() {
+    const menu = document.getElementById('unit-menu');
+    menu.innerHTML = "";
+    Object.keys(quizData).forEach(key => {
+        const btn = document.createElement('div');
+        btn.className = 'unit-btn';
+        btn.innerHTML = `<span class="unit-icon" style="margin-right:15px">${quizData[key].icon}</span> ${quizData[key].title}`;
+        btn.onclick = () => startQuiz(key);
+        menu.appendChild(btn);
+    });
+}
+
+function startQuiz(key) {
+    curUnit = key; score = 0;
+    document.getElementById('home-page').classList.remove('active');
+    document.getElementById('quiz-page').classList.add('active');
+    document.getElementById('current-unit-title').innerText = quizData[key].title;
+    document.getElementById('score-display').innerText = "得分：0";
+    const container = document.getElementById('questions-container');
+    container.innerHTML = "";
+    quizData[key].questions.forEach((q, idx) => {
+        const div = document.createElement('div');
+        div.className = "question-item";
+        let html = `<div class="q-title"><span class="q-num">${idx+1}</span>${q.q}</div>`;
+        if(q.type === "select") {
+            html += `<div class="opt-list">`;
+            q.opts.forEach(opt => { html += `<button class="opt-btn" onclick="checkSelect(this, '${opt}', '${q.ans}', ${idx})">${opt}</button>`; });
+            html += `</div>`;
+        } else {
+            html += `<div class="fill-box"><input type="text" class="fill-input" id="fill-${idx}" placeholder="?">
+                    <button class="fill-submit" onclick="checkFill(${idx}, '${q.ans}')">檢查</button></div>`;
+        }
+        html += `<div id="ans-${idx}" class="ans-box"></div>`;
+        div.innerHTML = html;
+        container.appendChild(div);
+    });
+    window.scrollTo(0,0);
+}
+
+function checkSelect(btn, userAns, correctAns, idx) {
+    const fb = document.getElementById(`ans-${idx}`);
+    if (fb.classList.contains('show')) return;
+    const allBtns = btn.parentElement.querySelectorAll('.opt-btn');
+    allBtns.forEach(b => b.classList.add('disabled'));
+    if(userAns === correctAns) {
+        btn.classList.add('correct-select');
+        fb.className = "ans-box show correct-bg";
+        fb.innerHTML = `<b>🌟 答對了！</b><br>💡 解說：${quizData[curUnit].questions[idx].exp}`;
+        score += 10;
+        document.getElementById('score-display').innerText = `得分：${score}`;
+    } else {
+        btn.classList.add('wrong-select');
+        fb.className = "ans-box show wrong-bg";
+        fb.innerHTML = `<b>❌ 寫錯了，答案是【${correctAns}】</b><br>💡 解說：${quizData[curUnit].questions[idx].exp}`;
+        allBtns.forEach(b => { if(b.innerText === correctAns) b.classList.add('correct-select'); });
+    }
+}
+
+function checkFill(idx, correctAns) {
+    const input = document.getElementById(`fill-${idx}`);
+    const fb = document.getElementById(`ans-${idx}`);
+    if (fb.classList.contains('show')) return;
+    input.disabled = true;
+    if(input.value.trim() == correctAns) {
+        fb.className = "ans-box show correct-bg";
+        fb.innerHTML = `<b>🌟 答對了！</b><br>💡 解說：${quizData[curUnit].questions[idx].exp}`;
+        score += 10;
+        document.getElementById('score-display').innerText = `得分：${score}`;
+    } else {
+        fb.className = "ans-box show wrong-bg";
+        fb.innerHTML = `<b>❌ 錯了，答案是【${correctAns}】</b><br>💡 解說：${quizData[curUnit].questions[idx].exp}`;
+    }
+}
+
+function goHome() { document.getElementById('quiz-page').classList.remove('active'); document.getElementById('home-page').classList.add('active'); }
+window.onload = initMenu;
+</script>
+</body>
+</html>
